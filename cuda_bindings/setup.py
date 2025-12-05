@@ -142,6 +142,33 @@ class Struct:
         return f"{self._name}: {self._member_names} with types {self._member_types}"
 
 
+def extract_enums_from_headers(header_paths):
+    import re
+
+    extracted_enums = set()
+
+    enum_patterns = [
+        r"typedef\s+__device_builtin__\s+enum\s+(\w+)\s+(\w+);",
+        r"typedef\s+enum\s+(\w+)\s+(\w+);",
+        r"enum\s+(\w+)\s*\{[^}]*\}\s*(\w+)?;",
+    ]
+
+    for header_path in header_paths:
+        try:
+            with open(header_path) as f:
+                content = f.read()
+                for pattern in enum_patterns:
+                    matches = re.findall(pattern, content, re.MULTILINE)
+                    for match in matches:
+                        extracted_enums.add(match[0])
+                        if len(match) > 1 and match[1]:
+                            extracted_enums.add(match[1])
+        except OSError as e:
+            print(f"Warning: Could not read header {header_path}: {e}", flush=True)
+
+    return extracted_enums
+
+
 def parse_headers(header_dict):
     found_types = []
     found_functions = []
@@ -199,8 +226,15 @@ def parse_headers(header_dict):
             if discovered:
                 found_struct += discovered
 
-    # TODO(#1312): make this work properly
-    found_types.append("CUstreamAtomicReductionDataType_enum")
+    # Collect all header paths for regex extraction
+    all_header_paths = []
+    for header_paths in header_dict.values():
+        all_header_paths.extend(header_paths)
+
+    # Extract additional enums using regex patterns
+    regex_enums = extract_enums_from_headers(all_header_paths)
+    found_types.extend(regex_enums)
+    print(f"Found {len(regex_enums)} additional enums via regex extraction", flush=True)
 
     return found_types, found_functions, found_values, found_struct, struct_list
 
