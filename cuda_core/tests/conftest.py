@@ -154,3 +154,7 @@ def mempool_device_x3():
 
 
 skipif_need_cuda_headers = pytest.mark.skipif(helpers.CUDA_INCLUDE_PATH is None, reason="need CUDA header")
+
+
+def pytest_configure(config):
+    config.addinivalue_line("markers", "performance: mark test as a performance regression test")

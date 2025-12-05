@@ -261,6 +261,13 @@ jobs:
           LOCAL_CTK: ${{ matrix.LOCAL_CTK }}
         run: run-tests core
 
+      - name: Run cuda.core performance regression tests
+        if: ${{ matrix.GPU == 'a100' }}
+        run: |
+          pushd ./cuda_core
+          pytest -v tests/test_performance_regression.py -m performance
+          popd
+
       - name: Ensure cuda-python installable
         run: |
           if [[ "${{ matrix.LOCAL_CTK }}" == 1 ]]; then
