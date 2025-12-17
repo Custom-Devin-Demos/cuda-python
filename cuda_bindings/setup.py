@@ -164,6 +164,8 @@ def parse_headers(header_dict):
         # Since we only support 64 bit architectures, we can inline the sizeof(T*) to 8 and then compute the
         # result in Python. The arithmetic expression is preserved to help with clarity and understanding
         r"char reserved\[52 - sizeof\(CUcheckpointGpuPair \*\)\];": rf"char reserved[{52 - 8}];",
+        # pyclibrary fails to parse enums with unsigned literal shift syntax (e.g., 1u<<0)
+        "1u<<": "1<<",
     }
 
     print(f'Parsing headers in "{include_path_list}" (Caching = {PARSER_CACHING})', flush=True)
@@ -199,8 +201,11 @@ def parse_headers(header_dict):
             if discovered:
                 found_struct += discovered
 
-    # TODO(#1312): make this work properly
-    found_types.append("CUstreamAtomicReductionDataType_enum")
+        for key in parser.defs["types"]:
+            if key.startswith("enum "):
+                enum_tag = key[5:]
+                if enum_tag and not enum_tag.startswith("anon_"):
+                    found_types.append(enum_tag)
 
     return found_types, found_functions, found_values, found_struct, struct_list
 
